@@ -30,8 +30,56 @@ jobs:
           cache: true
       - name: Vet
         run: go vet ./...
+      - name: Test
+        run: go test ./...
       - name: Build
         run: go build -trimpath ./cmd/opencode2api
+
+  deploy:
+    name: Deployment stack checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run deployment unit tests
+        run: python3 -m unittest discover -s deploy/tests -v
+      - name: Byte-compile deployment Python
+        run: python3 -m compileall -q deploy/stack deploy/scripts
+      - name: Check shell and JSON files
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r file; do
+            case "$file" in
+              *.sh)
+                echo "  bash -n $file"
+                bash -n "$file"
+                shellcheck -S warning "$file"
+                ;;
+              *.json)
+                echo "  python3 -m json.tool $file"
+                python3 -m json.tool "$file" > /dev/null
+                ;;
+            esac
+          done < <(git ls-files deploy)
+      - name: Regenerate deployment compose
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 deploy/stack/generate-compose.py
+          if ! git diff --quiet -- deploy/stack/docker-compose.yml deploy/stack/config.json; then
+            echo "::error::deploy generated files are out of sync with generate-compose.py"
+            git diff -- deploy/stack/docker-compose.yml deploy/stack/config.json
+            exit 1
+          fi
+      - name: Validate deployment compose files
+        env:
+          WARP_ACCEPT_TOS: "1"
+        run: |
+          docker compose -f deploy/stack/docker-compose.yml config --quiet
+          docker compose -f deploy/stack/docker-compose.bridge.yml config --quiet
 
   format:
     name: Formatting and WebUI syntax
