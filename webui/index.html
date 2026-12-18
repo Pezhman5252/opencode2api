@@ -982,6 +982,15 @@
                       <input id="c-proxyfile" placeholder="proxies.txt" />
                     </div>
                   </div>
+                  <div class="field">
+                    <label for="c-proxy-bindings" data-i18n="config.proxy.bindings">
+                      按 Key 绑定代理（JSON：Key 指纹 → 已配置代理）
+                    </label>
+                    <textarea id="c-proxy-bindings" spellcheck="false">{}</textarea>
+                    <p class="section-caption" data-i18n="config.proxy.bindingsHint">
+                      高级路由选项。键为 16 位上游 Key 指纹（将鼠标悬停在配置页已保存的上游 Key 上可查看）；值须匹配已配置的代理或 direct / direct4 / direct6。已有掩码地址在未修改时会保留原凭据；无绑定请保持 {}。proxyfile 中的条目也可作为绑定目标。
+                    </p>
+                  </div>
                 </section>
                 <section class="section">
                   <div class="section-head">
@@ -1058,6 +1067,13 @@
                       <input id="c-up-go" />
                     </div>
                     <div class="field">
+                      <label for="c-up-anon" data-i18n="config.upstream.anonymous">匿名通道 URL</label>
+                      <input id="c-up-anon" />
+                      <p class="section-caption" data-i18n="config.upstream.anonymousHint">
+                        匿名免费流量使用该上游地址；留空恢复默认 https://opencode.ai/inference。
+                      </p>
+                    </div>
+                    <div class="field">
                       <label for="c-attempts" data-i18n="config.upstream.attempts">每个 Key Tier 最大尝试次数</label>
                       <input id="c-attempts" type="number" />
                     </div>
@@ -1115,6 +1131,85 @@
                           启用免费模型后台主动探测（默认关闭，使用被动调用追踪以节省额度）
                         </span>
                       </label>
+                    </div>
+                    <div class="field full">
+                      <label class="check">
+                        <input id="c-anonymous-backoff-enabled" type="checkbox" />
+                        <span data-i18n="config.upstream.anonymousBackoff">
+                          连续失败后暂停匿名通道（熔断器，默认关闭）
+                        </span>
+                      </label>
+                      <p class="section-caption" data-i18n="config.upstream.anonymousBackoffHint">
+                        启用后，匿名通道连续失败达到阈值或所有出口均被封锁时会暂停；首次暂停为基础小时数，之后每次触发翻倍，最长不超过上限。
+                      </p>
+                    </div>
+                    <div class="field">
+                      <label for="c-anonymous-backoff-threshold" data-i18n="config.upstream.anonymousBackoffThreshold">
+                        连续失败阈值
+                      </label>
+                      <input id="c-anonymous-backoff-threshold" type="number" min="1" step="1" />
+                    </div>
+                    <div class="field">
+                      <label for="c-anonymous-backoff-base" data-i18n="config.upstream.anonymousBackoffBase">
+                        基础暂停时长（小时）
+                      </label>
+                      <input id="c-anonymous-backoff-base" type="number" min="1" step="1" />
+                    </div>
+                    <div class="field">
+                      <label for="c-anonymous-backoff-max" data-i18n="config.upstream.anonymousBackoffMax">
+                        最长暂停时长（小时）
+                      </label>
+                      <input id="c-anonymous-backoff-max" type="number" min="1" step="1" />
+                    </div>
+                  </div>
+                </section>
+                <section class="section">
+                  <div class="section-head">
+                    <div>
+                      <h2 class="section-title" data-i18n="config.promptEnv.title">客户端提示词环境默认值</h2>
+                      <p class="section-caption" data-i18n="config.promptEnv.caption">
+                        可选部署级回退值，仅在请求未提供 client_environment 或客户端环境声明时生效。各字段彼此独立；留空表示 unknown，不会用本地主机环境补全。
+                      </p>
+                    </div>
+                  </div>
+                  <div class="form-grid">
+                    <div class="field full">
+                      <label class="check">
+                        <input id="c-prompt-env-enabled" type="checkbox" />
+                        <span data-i18n="config.promptEnv.enabled">启用部署级提示词环境回退</span>
+                      </label>
+                      <p class="section-caption" data-i18n="config.promptEnv.warning">
+                        路径仅按文本校验，不访问文件系统；不允许控制字符、行分隔符或尖括号。取消勾选并保存会移除该回退配置。
+                      </p>
+                    </div>
+                    <div class="field">
+                      <label for="c-prompt-env-workdir" data-i18n="config.promptEnv.workingDirectory">
+                        Working Directory
+                      </label>
+                      <input id="c-prompt-env-workdir" autocomplete="off" spellcheck="false" />
+                    </div>
+                    <div class="field">
+                      <label for="c-prompt-env-workspace" data-i18n="config.promptEnv.workspaceRoot">
+                        Workspace Root
+                      </label>
+                      <input id="c-prompt-env-workspace" autocomplete="off" spellcheck="false" />
+                    </div>
+                    <div class="field">
+                      <label for="c-prompt-env-platform" data-i18n="config.promptEnv.platform">平台</label>
+                      <select id="c-prompt-env-platform">
+                        <option value="" data-i18n="config.promptEnv.platform.unknown">未知（不提供）</option>
+                        <option value="linux">linux</option>
+                        <option value="darwin">darwin</option>
+                        <option value="win32">win32</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="c-prompt-env-git" data-i18n="config.promptEnv.isGitRepo">是否 Git 仓库</label>
+                      <select id="c-prompt-env-git">
+                        <option value="" data-i18n="config.promptEnv.git.unknown">未知（不提供）</option>
+                        <option value="true">true</option>
+                        <option value="false">false</option>
+                      </select>
                     </div>
                   </div>
                 </section>
@@ -1210,6 +1305,30 @@
                         首个 SSE 事件超时（秒，0 关闭）
                       </label>
                       <input id="c-first-event-timeout" type="number" min="0" max="86400" />
+                    </div>
+                    <div class="field">
+                      <label for="c-max-anonymous-exits" data-i18n="config.performance.maxAnonymousExits">
+                        单次匿名请求最多尝试的静态出口数
+                      </label>
+                      <input
+                        id="c-max-anonymous-exits"
+                        type="number"
+                        min="0"
+                        placeholder="0 = 内置值（8）"
+                        data-i18n-attr="placeholder:config.performance.maxAnonymousExitsHint"
+                      />
+                    </div>
+                    <div class="field">
+                      <label for="c-free-tier-block" data-i18n="config.performance.freeTierBlock">
+                        免费通道出口封锁冷却（秒）
+                      </label>
+                      <input
+                        id="c-free-tier-block"
+                        type="number"
+                        min="0"
+                        placeholder="0 = 内置值（900）"
+                        data-i18n-attr="placeholder:config.performance.freeTierBlockHint"
+                      />
                     </div>
                   </div>
                 </section>

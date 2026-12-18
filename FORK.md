@@ -15,8 +15,13 @@ the engine in place and layers the deployment and reliability work from
 - **Tab strip overflow fixed.** `.tabs` in `webui/css/components.css` now sets
   `overflow-y: hidden` alongside horizontal scrolling, preventing the stray
   vertical clipping/scrolling caused by the active tab underline.
-- **Regression tests.** `webui/webui_test.go` asserts both fixes against the
-  embedded WebUI assets.
+- **WebUI configuration coverage expanded.** The configuration page can now
+  edit the anonymous upstream URL, `models.anonymous_backoff`,
+  `performance.max_anonymous_exits`, `performance.free_tier_block_seconds`,
+  `upstream.prompt_environment`, and `proxy_bindings`, while preserving
+  masked credentials and unchanged proxy bindings.
+- **Regression tests.** `webui/webui_test.go` asserts the tab/overflow fixes
+  and the added configuration fields against the embedded WebUI assets.
 
 ## Deployment stack (`deploy/`)
 

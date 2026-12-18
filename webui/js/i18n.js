@@ -276,6 +276,10 @@ const DICTIONARY = {
       "config.proxy.caption":
         "Supports direct (dual stack), direct4 (IPv4 only), direct6 (IPv6 only), HTTP(S), and SOCKS URLs. Suffix a proxy URL with #pool to mark it as a rotating proxy pool: each attempt opens a fresh connection without node cooldown or health eviction.",
       "config.proxy.add": "Add proxies (one per line)",
+      "config.proxy.bindings": "Per-key proxy bindings (JSON: key fingerprint → configured proxy)",
+      "config.proxy.bindingsHint":
+        "Advanced routing option. Keys are 16-character upstream key fingerprints (hover a saved upstream key on this page to see its fingerprint); values must match a configured proxy or direct / direct4 / direct6. Masked addresses keep their original credentials when left unchanged. Keep {} for no bindings; proxyfile entries can also be targets.",
+      "config.proxy.bindingsInvalid": "Proxy bindings must be a JSON object with string values",
       "config.proxy.warning": "Checks only test unauthenticated connectivity from the specified proxy to Zen. They do not send inference, verify quota, use upstream keys, or depend on the anonymous-access switch. HTTP 401 means the upstream was reached and requires authentication. Upstream rejection or rate limiting does not prove a permanent proxy fault; only confirmed proxy faults enter Select confirmed failures.",
       "config.proxy.scope": "Checks and removals apply only to the inline proxies and drafts below. Manage proxyfile entries in that file. Removals take effect after saving; validation never silently removes proxy bindings.",
       "config.proxy.checkFiltered": "Check filtered results",
@@ -342,8 +346,18 @@ const DICTIONARY = {
       "config.upstream.title": "Upstream and protocol routing",
       "config.upstream.caption":
         "anonymous will use every available proxy; an explicit protocol mapping wins over inferring the protocol from the model name.",
+      "config.upstream.anonymous": "Anonymous lane URL",
+      "config.upstream.anonymousHint":
+        "Anonymous free-tier traffic uses this upstream origin; leave empty to restore the default https://opencode.ai/inference.",
       "config.upstream.freeOnly": "Only expose free models (even when Zen / Go Keys are configured)",
       "config.upstream.activeProbes": "Enable active background probes for free models (disabled by default to save quota)",
+      "config.upstream.anonymousBackoff":
+        "Pause the anonymous lane after repeated failures (circuit breaker, off by default)",
+      "config.upstream.anonymousBackoffHint":
+        "When enabled, the anonymous lane pauses after consecutive failures reach the threshold or when every exit is blocked; the first pause lasts the base duration, doubling on each further trip up to the maximum.",
+      "config.upstream.anonymousBackoffThreshold": "Consecutive failure threshold",
+      "config.upstream.anonymousBackoffBase": "Base pause duration (hours)",
+      "config.upstream.anonymousBackoffMax": "Maximum pause duration (hours)",
       "config.upstream.attempts": "Max attempts per Key Tier",
       "config.upstream.timeout": "Request timeout (seconds)",
       "config.upstream.streamResume": "Continue interrupted anonymous Chat text streams (off by default)",
@@ -354,6 +368,18 @@ const DICTIONARY = {
       "config.upstream.protocols": "Model protocol overrides (JSON)",
       "config.upstream.aliases": "Public model aliases (JSON: public name → upstream ID)",
       "config.upstream.stripFreeSuffix": "Strip -free from public model names (upstream IDs remain accepted)",
+      "config.promptEnv.title": "Client prompt environment fallback",
+      "config.promptEnv.caption":
+        "Optional deployment-level fallback used only when a request has no client_environment or recognized client environment declaration. Each field is independent; leaving it empty means unknown and never falls back to the host environment.",
+      "config.promptEnv.enabled": "Enable the deployment prompt-environment fallback",
+      "config.promptEnv.warning":
+        "Paths are validated as text without accessing the filesystem; control characters, line separators, and angle brackets are rejected. Uncheck and save to remove this fallback.",
+      "config.promptEnv.workingDirectory": "Working Directory",
+      "config.promptEnv.workspaceRoot": "Workspace Root",
+      "config.promptEnv.platform": "Platform",
+      "config.promptEnv.platform.unknown": "Unknown (not provided)",
+      "config.promptEnv.isGitRepo": "Git repository",
+      "config.promptEnv.git.unknown": "Unknown (not provided)",
       "config.reasoning.title": "Thinking effort",
       "config.reasoning.caption":
         "Applied only when the client does not specify an effort; per-model overrides take priority. Choosing “Off” removes reasoning for requests that do not ask for it.",
@@ -372,6 +398,10 @@ const DICTIONARY = {
       "config.performance.attemptTimeout": "Attempt timeout (seconds)",
       "config.performance.attemptTimeoutHint": "0 = follow the request timeout",
       "config.performance.firstEvent": "First SSE event timeout (seconds, 0 disables)",
+      "config.performance.maxAnonymousExits": "Maximum static exits tried per anonymous request",
+      "config.performance.maxAnonymousExitsHint": "0 = built-in value (8)",
+      "config.performance.freeTierBlock": "Free-tier exit block cooldown (seconds)",
+      "config.performance.freeTierBlockHint": "0 = built-in value (900)",
       "config.performance.level": "Log level",
       "config.performance.ring": "Log ring size",
       "config.logging.file": "Log file path",
@@ -962,6 +992,10 @@ const DICTIONARY = {
       "config.proxy.caption":
         "Hỗ trợ direct (hai ngăn xếp), direct4 (chỉ IPv4), direct6 (chỉ IPv6), HTTP(S) và URL SOCKS. Thêm #pool vào URL proxy để dùng pool luân chuyển: mỗi lần thử mở kết nối mới, không áp dụng cooldown hoặc loại bỏ theo sức khoẻ.",
       "config.proxy.add": "Thêm Proxy (mỗi dòng một cái)",
+      "config.proxy.bindings": "Liên kết proxy theo từng key (JSON: dấu vân tay key → proxy đã cấu hình)",
+      "config.proxy.bindingsHint":
+        "Tùy chọn định tuyến nâng cao. Khóa là dấu vân tay khóa upstream gồm 16 ký tự (di chuột lên khóa upstream đã lưu trên trang này để xem dấu vân tay); giá trị phải khớp với proxy đã cấu hình hoặc direct / direct4 / direct6. Địa chỉ đã che vẫn giữ thông tin xác thực gốc nếu không đổi. Giữ {} nếu không có liên kết; mục trong proxyfile cũng có thể làm đích.",
+      "config.proxy.bindingsInvalid": "Liên kết proxy phải là đối tượng JSON với giá trị chuỗi",
       "config.warp.title": "Đầu ra WARP",
       "config.warp.caption":
         "Khi bật, lưu lượng model miễn phí (kênh ẩn danh, Zen Key cho model miễn phí, kiểm tra model miễn phí) đi qua đường hầm Cloudflare WARP chạy trong tiến trình và không dùng proxy nào; gói Go và model trả phí vẫn giữ proxy. Đầu ra trả 429/403 bị loại và đăng ký lại ở nền; yêu cầu model miễn phí tiếp tục đổi đầu ra cho đến khi hết retry.max_attempts rồi mới trả 429 cuối cùng cho client.",
@@ -977,8 +1011,18 @@ const DICTIONARY = {
       "config.upstream.title": "Upstream và định tuyến giao thức",
       "config.upstream.caption":
         "anonymous sẽ dùng hết các Proxy khả dụng; ánh xạ protocol tường minh được ưu tiên hơn việc suy luận từ tên mô hình.",
+      "config.upstream.anonymous": "URL kênh ẩn danh",
+      "config.upstream.anonymousHint":
+        "Lưu lượng miễn phí ẩn danh dùng địa chỉ upstream này; để trống để khôi phục mặc định https://opencode.ai/inference.",
       "config.upstream.freeOnly": "Chỉ công khai mô hình miễn phí (kể cả khi đã cấu hình Zen / Go Key)",
       "config.upstream.activeProbes": "Bật probe chủ động ngầm cho mô hình miễn phí (mặc định tắt để tiết kiệm hạn mức)",
+      "config.upstream.anonymousBackoff":
+        "Tạm dừng kênh ẩn danh sau nhiều lỗi liên tiếp (bộ ngắt mạch, mặc định tắt)",
+      "config.upstream.anonymousBackoffHint":
+        "Khi bật, kênh ẩn danh sẽ tạm dừng khi số lỗi liên tiếp đạt ngưỡng hoặc khi mọi lối ra đều bị chặn; lần tạm dừng đầu tiên kéo dài theo thời gian cơ sở, sau đó tăng gấp đôi mỗi lần kích hoạt cho đến tối đa.",
+      "config.upstream.anonymousBackoffThreshold": "Ngưỡng lỗi liên tiếp",
+      "config.upstream.anonymousBackoffBase": "Thời gian tạm dừng cơ sở (giờ)",
+      "config.upstream.anonymousBackoffMax": "Thời gian tạm dừng tối đa (giờ)",
       "config.upstream.attempts": "Số lần thử tối đa cho mỗi Key Tier",
       "config.upstream.timeout": "Timeout của request (giây)",
       "config.upstream.streamResume": "Tiếp tục luồng Chat ẩn danh bị ngắt (mặc định tắt)",
@@ -989,6 +1033,18 @@ const DICTIONARY = {
       "config.upstream.protocols": "Ghi đè giao thức mô hình (JSON)",
       "config.upstream.aliases": "Bí danh mô hình (JSON: tên công khai → ID upstream)",
       "config.upstream.stripFreeSuffix": "Bỏ hậu tố -free khỏi tên công khai (vẫn nhận ID upstream)",
+      "config.promptEnv.title": "Giá trị môi trường prompt dự phòng",
+      "config.promptEnv.caption":
+        "Giá trị dự phòng tùy chọn ở cấp triển khai, chỉ dùng khi yêu cầu không có client_environment hoặc khai báo môi trường client được nhận diện. Mỗi trường độc lập; để trống nghĩa là unknown và không bao giờ lấy môi trường của máy chủ.",
+      "config.promptEnv.enabled": "Bật giá trị môi trường prompt dự phòng của triển khai",
+      "config.promptEnv.warning":
+        "Đường dẫn chỉ được kiểm tra như văn bản, không truy cập hệ thống tệp; ký tự điều khiển, dấu phân cách dòng và dấu ngoặc nhọn bị từ chối. Bỏ chọn và lưu để xóa giá trị dự phòng này.",
+      "config.promptEnv.workingDirectory": "Thư mục làm việc",
+      "config.promptEnv.workspaceRoot": "Gốc workspace",
+      "config.promptEnv.platform": "Nền tảng",
+      "config.promptEnv.platform.unknown": "Không rõ (không cung cấp)",
+      "config.promptEnv.isGitRepo": "Kho Git",
+      "config.promptEnv.git.unknown": "Không rõ (không cung cấp)",
       "config.reasoning.title": "Cường độ Thinking",
       "config.reasoning.caption":
         "Chỉ áp dụng khi client không chỉ định rõ; có thể ghi đè theo từng mô hình. Chọn “Tắt” sẽ bỏ reasoning cho các request không yêu cầu rõ.",
@@ -1008,6 +1064,12 @@ const DICTIONARY = {
       "config.performance.attemptTimeoutHint": "0 = theo timeout của request",
       "config.performance.firstEvent":
         "Timeout sự kiện SSE đầu tiên (giây, 0 để tắt)",
+      "config.performance.maxAnonymousExits":
+        "Số lối ra tĩnh tối đa thử cho mỗi yêu cầu ẩn danh",
+      "config.performance.maxAnonymousExitsHint": "0 = giá trị nội bộ (8)",
+      "config.performance.freeTierBlock":
+        "Thời gian nghỉ khi chặn lối ra bậc miễn phí (giây)",
+      "config.performance.freeTierBlockHint": "0 = giá trị nội bộ (900)",
       "config.performance.level": "Mức log",
       "config.performance.ring": "Kích thước ring log",
       "config.logging.file": "Đường dẫn tệp log",
@@ -1560,6 +1622,10 @@ const DICTIONARY = {
       "config.proxy.caption":
         "Supporta direct (dual stack), direct4 (solo IPv4), direct6 (solo IPv6), HTTP(S) e URL SOCKS. Aggiungi #pool a un URL proxy per usare un pool rotante: ogni tentativo apre una nuova connessione senza cooldown o esclusione dei nodi non integri.",
       "config.proxy.add": "Aggiungi proxy (uno per riga)",
+      "config.proxy.bindings": "Associazioni proxy per chiave (JSON: impronta chiave → proxy configurato)",
+      "config.proxy.bindingsHint":
+        "Opzione di instradamento avanzata. Le chiavi sono impronte di 16 caratteri delle chiavi upstream (passa il mouse su una chiave upstream salvata in questa pagina per vederne l'impronta); i valori devono corrispondere a un proxy configurato o a direct / direct4 / direct6. Gli indirizzi mascherati mantengono le credenziali originali se non modificati. Lascia {} se non ci sono associazioni; anche le voci di proxyfile possono essere destinazioni.",
+      "config.proxy.bindingsInvalid": "Le associazioni proxy devono essere un oggetto JSON con valori stringa",
       "config.warp.title": "Uscita WARP",
       "config.warp.caption":
         "Quando è attivo, il traffico dei modelli gratuiti (canale anonimo, Zen Key per modelli gratuiti, probe dei modelli gratuiti) esce attraverso un tunnel Cloudflare WARP in userspace e non usa alcun proxy; piano Go e modelli a pagamento mantengono i loro proxy. Un'uscita che risponde 429/403 viene ritirata e registrata di nuovo in background; una richiesta per modelli gratuiti continua a cambiare uscita finché non esaurisce retry.max_attempts, e solo allora l'ultimo 429 raggiunge il client.",
@@ -1575,10 +1641,20 @@ const DICTIONARY = {
       "config.upstream.title": "Upstream e instradamento protocolli",
       "config.upstream.caption":
         "anonymous userà ogni proxy disponibile; una mappatura esplicita di protocollo prevale sull'inferenza del protocollo dal nome del modello.",
+      "config.upstream.anonymous": "URL del canale anonimo",
+      "config.upstream.anonymousHint":
+        "Il traffico gratuito anonimo usa questa origine upstream; lascia vuoto per ripristinare il valore predefinito https://opencode.ai/inference.",
       "config.upstream.freeOnly":
         "Espone solo modelli gratuiti (anche quando sono configurate Zen / Go Key)",
       "config.upstream.activeProbes":
         "Abilita i probe attivi in background per i modelli gratuiti (disabilitato per impostazione predefinita)",
+      "config.upstream.anonymousBackoff":
+        "Sospendi il canale anonimo dopo errori ripetuti (interruttore, disattivato per impostazione predefinita)",
+      "config.upstream.anonymousBackoffHint":
+        "Se attivo, il canale anonimo si sospende quando gli errori consecutivi raggiungono la soglia o quando tutte le uscite sono bloccate; la prima sospensione dura la durata base e raddoppia a ogni ulteriore attivazione fino al massimo.",
+      "config.upstream.anonymousBackoffThreshold": "Soglia di errori consecutivi",
+      "config.upstream.anonymousBackoffBase": "Durata base della sospensione (ore)",
+      "config.upstream.anonymousBackoffMax": "Durata massima della sospensione (ore)",
       "config.upstream.attempts": "Tentativi massimi per Key Tier",
       "config.upstream.timeout": "Timeout richiesta (secondi)",
       "config.upstream.streamResume": "Continua gli stream Chat anonimi interrotti (disattivato per impostazione predefinita)",
@@ -1589,6 +1665,18 @@ const DICTIONARY = {
       "config.upstream.protocols": "Override protocollo modello (JSON)",
       "config.upstream.aliases": "Alias pubblici (JSON: nome pubblico → ID upstream)",
       "config.upstream.stripFreeSuffix": "Rimuovi -free dai nomi pubblici (gli ID upstream restano validi)",
+      "config.promptEnv.title": "Valori predefiniti dell'ambiente del prompt client",
+      "config.promptEnv.caption":
+        "Valori di ripiego facoltativi a livello di deployment, usati solo quando la richiesta non contiene client_environment né una dichiarazione riconosciuta dell'ambiente del client. Ogni campo è indipendente; vuoto significa sconosciuto e non usa mai l'ambiente dell'host.",
+      "config.promptEnv.enabled": "Abilita i valori di ripiego dell'ambiente del prompt",
+      "config.promptEnv.warning":
+        "I percorsi vengono validati come testo senza accedere al filesystem; caratteri di controllo, separatori di riga e parentesi angolari vengono rifiutati. Deseleziona e salva per rimuovere questo ripiego.",
+      "config.promptEnv.workingDirectory": "Directory di lavoro",
+      "config.promptEnv.workspaceRoot": "Radice del workspace",
+      "config.promptEnv.platform": "Piattaforma",
+      "config.promptEnv.platform.unknown": "Sconosciuta (non fornita)",
+      "config.promptEnv.isGitRepo": "Repository Git",
+      "config.promptEnv.git.unknown": "Sconosciuto (non fornito)",
       "config.reasoning.title": "Livello di ragionamento",
       "config.reasoning.caption":
         "Applicato solo quando il client non specifica un livello di ragionamento; gli override per modello hanno priorità. Scegliere “Disattivo” rimuove il ragionamento per le richieste che non lo richiedono.",
@@ -1608,6 +1696,12 @@ const DICTIONARY = {
       "config.performance.attemptTimeout": "Timeout del tentativo (secondi)",
       "config.performance.attemptTimeoutHint": "0 = segui il timeout della richiesta",
       "config.performance.firstEvent": "Timeout del primo evento SSE (secondi, 0 disabilita)",
+      "config.performance.maxAnonymousExits":
+        "Numero massimo di uscite statiche provate per richiesta anonima",
+      "config.performance.maxAnonymousExitsHint": "0 = valore interno (8)",
+      "config.performance.freeTierBlock":
+        "Pausa per uscita bloccata dal livello gratuito (secondi)",
+      "config.performance.freeTierBlockHint": "0 = valore interno (900)",
       "config.performance.level": "Livello di log",
       "config.performance.ring": "Dimensione ring di log",
       "config.logging.file": "Percorso del file di log",

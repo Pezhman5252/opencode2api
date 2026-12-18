@@ -22,7 +22,11 @@ function renderChips(name) {
   const visible = expanded ? items : items.slice(0, CHIP_RENDER_LIMIT);
   visible.forEach((item) => {
     const remove = el("button", { type: "button", title: t("移除", "common.remove"), text: "×" });
-    const chip = el("span", { class: "chip", dataset: { id: item.id } });
+    const chip = el("span", {
+      class: "chip",
+      dataset: { id: item.id },
+      title: name === "zen_keys" || name === "go_keys" ? item.id : undefined,
+    });
     remove.addEventListener("click", () => {
       if (!removedChips.has(name)) removedChips.set(name, new Set());
       removedChips.get(name).add(item.id);
@@ -84,6 +88,60 @@ function secretInputs(name) {
 
 const numberValue = (selector) => Number($(selector).value);
 
+const backoffFields = [
+  "#c-anonymous-backoff-threshold",
+  "#c-anonymous-backoff-base",
+  "#c-anonymous-backoff-max",
+];
+const promptEnvFields = [
+  "#c-prompt-env-workdir",
+  "#c-prompt-env-workspace",
+  "#c-prompt-env-platform",
+  "#c-prompt-env-git",
+];
+
+function syncOptionalFields() {
+  const backoffEnabled = $("#c-anonymous-backoff-enabled").checked;
+  for (const selector of backoffFields) $(selector).disabled = !backoffEnabled;
+  const promptEnvEnabled = $("#c-prompt-env-enabled").checked;
+  for (const selector of promptEnvFields) $(selector).disabled = !promptEnvEnabled;
+}
+
+function anonymousBackoffInput() {
+  if (!$("#c-anonymous-backoff-enabled").checked) return null;
+  return {
+    threshold: numberValue("#c-anonymous-backoff-threshold"),
+    base_hours: numberValue("#c-anonymous-backoff-base"),
+    max_hours: numberValue("#c-anonymous-backoff-max"),
+  };
+}
+
+function promptEnvironmentInput() {
+  if (!$("#c-prompt-env-enabled").checked) return null;
+  const environment = {};
+  const workingDirectory = $("#c-prompt-env-workdir").value.trim();
+  const workspaceRoot = $("#c-prompt-env-workspace").value.trim();
+  const platform = $("#c-prompt-env-platform").value;
+  const gitRepo = $("#c-prompt-env-git").value;
+  if (workingDirectory) environment.working_directory = workingDirectory;
+  if (workspaceRoot) environment.workspace_root = workspaceRoot;
+  if (platform) environment.platform = platform;
+  if (gitRepo) environment.is_git_repo = gitRepo === "true";
+  return environment;
+}
+
+function jsonObjectValue(selector, message) {
+  const parsed = JSON.parse($(selector).value.trim() || "{}");
+  if (
+    !parsed ||
+    typeof parsed !== "object" ||
+    Array.isArray(parsed) ||
+    Object.values(parsed).some((value) => typeof value !== "string")
+  )
+    throw new Error(message);
+  return parsed;
+}
+
 function fillConfig(value) {
   if (!value) return;
   $("#c-listen").value = value.listen;
@@ -100,8 +158,21 @@ function fillConfig(value) {
   $("#c-warp-stack").value = warp.stack || "ipv6";
   $("#c-warp-source").value = warp.source_ipv6 || "";
   $("#c-proxyfile").value = value.proxyfile;
+  $("#c-proxy-bindings").value = JSON.stringify(value.proxy_bindings || {}, null, 2);
   $("#c-up-zen").value = value.upstream.zen;
   $("#c-up-go").value = value.upstream.go;
+  $("#c-up-anon").value = value.upstream.anonymous || "";
+  const promptEnvironment = value.upstream.prompt_environment;
+  $("#c-prompt-env-enabled").checked = !!promptEnvironment;
+  $("#c-prompt-env-workdir").value = promptEnvironment?.working_directory || "";
+  $("#c-prompt-env-workspace").value = promptEnvironment?.workspace_root || "";
+  $("#c-prompt-env-platform").value = promptEnvironment?.platform || "";
+  $("#c-prompt-env-git").value =
+    promptEnvironment?.is_git_repo === true
+      ? "true"
+      : promptEnvironment?.is_git_repo === false
+        ? "false"
+        : "";
   $("#c-attempts").value = value.retry.max_attempts;
   $("#c-timeout").value = value.retry.timeout_seconds;
   $("#c-stream-resume").checked = !!value.retry.stream_resume_enabled;
@@ -113,6 +184,11 @@ function fillConfig(value) {
   $("#c-strip-free-suffix").checked = !!value.models.strip_free_suffix;
   $("#c-free-only").checked = !!value.models.free_only;
   $("#c-active-probes").checked = !!value.models.active_probes;
+  const backoff = value.models.anonymous_backoff;
+  $("#c-anonymous-backoff-enabled").checked = !!backoff;
+  $("#c-anonymous-backoff-threshold").value = backoff?.threshold || 6;
+  $("#c-anonymous-backoff-base").value = backoff?.base_hours || 1;
+  $("#c-anonymous-backoff-max").value = backoff?.max_hours || 24;
   const reasoning = value.reasoning || {};
   $("#c-reasoning-effort").value = reasoning.effort || "";
   $("#c-reasoning-by-model").value = JSON.stringify(reasoning.effort_by_model || {}, null, 2);
@@ -124,12 +200,15 @@ function fillConfig(value) {
   $("#c-cooldown").value = value.performance.failure_cooldown_seconds;
   $("#c-attempt-timeout").value = value.performance.attempt_timeout_seconds;
   $("#c-first-event-timeout").value = value.performance.first_event_timeout_seconds || 0;
+  $("#c-max-anonymous-exits").value = value.performance.max_anonymous_exits || 0;
+  $("#c-free-tier-block").value = value.performance.free_tier_block_seconds || 0;
   $("#c-level").value = value.logging.level;
   $("#c-ring").value = value.logging.ring_size;
   $("#c-log-file").value = value.logging.file_path || "";
   $("#c-dump-bodies").checked = !!value.logging.dump_request_bodies;
   ["server_keys", "zen_keys", "go_keys"].forEach(renderChips);
   fillProxies(value.proxies || []);
+  syncOptionalFields();
   renderRestartNotice(value);
 }
 
@@ -173,8 +252,18 @@ async function save(event) {
       },
       proxies: secretInputs("proxies"),
       proxyfile: $("#c-proxyfile").value,
+      proxy_bindings: jsonObjectValue(
+        "#c-proxy-bindings",
+        t("代理绑定必须是 JSON 对象", "config.proxy.bindingsInvalid"),
+      ),
       prefer: $("#c-prefer").value,
-      upstream: { ...current.upstream, zen: $("#c-up-zen").value, go: $("#c-up-go").value },
+      upstream: {
+        ...current.upstream,
+        zen: $("#c-up-zen").value,
+        go: $("#c-up-go").value,
+        anonymous: $("#c-up-anon").value.trim(),
+        prompt_environment: promptEnvironmentInput(),
+      },
       retry: {
         ...current.retry,
         max_attempts: numberValue("#c-attempts"),
@@ -191,6 +280,7 @@ async function save(event) {
         strip_free_suffix: $("#c-strip-free-suffix").checked,
         free_only: $("#c-free-only").checked,
         active_probes: $("#c-active-probes").checked,
+        anonymous_backoff: anonymousBackoffInput(),
       },
       reasoning: {
         effort: $("#c-reasoning-effort").value,
@@ -206,6 +296,8 @@ async function save(event) {
         failure_cooldown_seconds: numberValue("#c-cooldown"),
         attempt_timeout_seconds: numberValue("#c-attempt-timeout"),
         first_event_timeout_seconds: numberValue("#c-first-event-timeout"),
+        max_anonymous_exits: numberValue("#c-max-anonymous-exits"),
+        free_tier_block_seconds: numberValue("#c-free-tier-block"),
       },
       logging: {
         level: $("#c-level").value,
@@ -358,6 +450,8 @@ export default {
     $("#config-form").addEventListener("submit", save);
     $("#reload-config").addEventListener("click", reload);
     $("#reveal").addEventListener("click", reveal);
+    $("#c-anonymous-backoff-enabled").addEventListener("change", syncOptionalFields);
+    $("#c-prompt-env-enabled").addEventListener("change", syncOptionalFields);
     onChange(() => {
       const value = store.get("config");
       if (value) renderRestartNotice(value);
